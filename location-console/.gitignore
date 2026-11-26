@@ -1,0 +1,8 @@
+LocationConsole.exe
+LocationConsole.exe.config
+GMap.NET.Core.dll
+GMap.NET.WindowsForms.dll
+Newtonsoft.Json.dll
+System.Data.SQLite.dll
+e_sqlite3.dll
+test-output/

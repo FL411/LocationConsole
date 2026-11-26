@@ -1,0 +1,245 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Wix xmlns="http://schemas.microsoft.com/wix/2006/wi">
+  <?ifdef DriverStage ?>
+    <?ifdef BundledSarab ?>
+    <?define ProductId="1DA81F82-1290-4054-AA1B-A9F491C0DAB9"?>
+    <?define UpgradeId="C91A73B7-F3BB-47BE-A797-764A72DB6067"?>
+    <?define DisplayName="虚拟定位控制台（Sarab 驱动版）"?>
+    <?define Description="含 Sarab 自签驱动；安装需要系统允许该驱动"?>
+    <?define WelcomeText="包含 Sarab 自签驱动。目标电脑拒绝此驱动时，安装会失败；不会更改证书或启动设置。"?>
+    <?define DirectoryName="LocationConsoleSarab"?>
+    <?define Guide="Bundled-Sarab-Guide.txt"?>
+    <?define SQLiteGuid="0C572616-E666-4DEC-8A57-4AB582B7E84D"?>
+    <?define LicensesGuid="BA1A0ECA-076E-4D90-BE42-06EDEB2656B0"?>
+    <?define SarabDataGuid="E1B338D2-6510-417C-A9C4-AF2F77C7A563"?>
+    <?else?>
+    <?define ProductId="735BF71B-DA59-4670-8E28-66D283EAB390"?>
+    <?define UpgradeId="EA4A2B91-1A9C-432C-9CB8-6DE89FD52DD2"?>
+    <?define DisplayName="虚拟定位控制台"?>
+    <?define Description="虚拟定位控制台和虚拟 GNSS 驱动"?>
+    <?define WelcomeText="安装虚拟定位控制台和虚拟 GNSS 驱动。安装完成后，虚拟定位保持关闭，直到你应用位置。"?>
+    <?define DirectoryName="LocationConsole"?>
+    <?define Guide="Release-Guide.txt"?>
+    <?define SQLiteGuid="F26B0E65-F780-44C2-849C-223F5CD96437"?>
+    <?define LicensesGuid="E280CD46-5A9D-411E-A487-CEA56779E39D"?>
+    <?define SarabDataGuid="ED4CB309-7C3B-4A68-A6F5-A30FD1BBAA3A"?>
+    <?endif?>
+  <?else?>
+    <?define ProductId="94F665A5-9D53-4D23-B77B-589767239A1F"?>
+    <?define UpgradeId="FDC84BDC-1A89-465B-8993-F8998F5A84CA"?>
+    <?define DisplayName="虚拟定位控制台（安装预览版）"?>
+    <?define Description="虚拟定位控制台应用预览；不安装驱动"?>
+    <?define WelcomeText="此预览版不安装驱动。应用虚拟位置需要电脑已有可用的 Sarab 驱动。"?>
+    <?define DirectoryName="LocationConsolePreview"?>
+    <?define Guide="Preview-Guide.txt"?>
+    <?define SQLiteGuid="732D32CA-B791-4B45-BE19-38BEBCED6C2F"?>
+    <?define LicensesGuid="27E00799-3990-41B0-B394-24FBD7A15BB3"?>
+    <?define SarabDataGuid="3041C987-9855-4569-A01D-9A48FECCBA2A"?>
+  <?endif?>
+  <!-- Keep this ProductCode stable for rebuilds; change it and bump Version for a major upgrade. -->
+  <Product Id="$(var.ProductId)" Name="$(var.DisplayName)" Language="2052" Codepage="936"
+           Version="$(var.ProductVersion)" Manufacturer="Location Console" UpgradeCode="$(var.UpgradeId)">
+    <Package InstallerVersion="500" InstallScope="perMachine" Platform="x64" Compressed="yes"
+             Languages="2052" SummaryCodepage="936" Description="$(var.Description)" />
+    <?ifdef DriverStage ?>
+    <Property Id="INSTALLFOLDER" Secure="yes" />
+    <Property Id="LC_STORED_ROOT" Secure="yes">
+      <RegistrySearch Id="FindOwnedInstallFolder" Root="HKLM" Key="SOFTWARE\LocationConsoleDriver"
+                      Name="InstallRoot" Type="raw" Win64="yes" />
+    </Property>
+    <SetDirectory Id="INSTALLFOLDER" Value="[LC_STORED_ROOT]" After="AppSearch" Sequence="both">Installed AND LC_STORED_ROOT</SetDirectory>
+    <MajorUpgrade Schedule="afterInstallInitialize" Disallow="yes" DisallowUpgradeErrorMessage="请先卸载已安装的版本。"
+                  DowngradeErrorMessage="请先卸载较新版本，再安装此版本。" />
+    <?else?>
+    <MajorUpgrade Schedule="afterInstallInitialize" DowngradeErrorMessage="请先卸载较新版本，再安装此版本。" />
+    <?endif?>
+    <MediaTemplate EmbedCab="yes" />
+    <PropertyRef Id="WIX_IS_NETFRAMEWORK_48_OR_LATER_INSTALLED" />
+    <Condition Message="此应用需要 .NET Framework 4.8 或以上版本。">
+      Installed OR WIX_IS_NETFRAMEWORK_48_OR_LATER_INSTALLED
+    </Condition>
+    <?ifdef DriverStage ?>
+    <Property Id="LC_NATIVE_WINDOWS_BUILD">
+      <RegistrySearch Id="WindowsCurrentBuild" Root="HKLM" Key="SOFTWARE\Microsoft\Windows NT\CurrentVersion"
+                      Name="CurrentBuildNumber" Type="raw" Win64="yes" />
+    </Property>
+    <Condition Message="需要 Windows 11 x64（Intel 或 AMD）。">
+      Installed OR (Msix64 AND MsiNTProductType = 1 AND LC_NATIVE_WINDOWS_BUILD &gt;= 22000)
+    </Condition>
+    <Condition Message="驱动安装和卸载需要启用 Windows Installer 回滚。请联系系统管理员。">NOT (DISABLEROLLBACK OR RollbackDisabled)</Condition>
+    <Property Id="ARPNOREPAIR" Value="1" />
+    <Property Id="ARPCOMMENTS" Value="包含控制台和虚拟 GNSS 驱动。" />
+    <?else?>
+    <Property Id="ARPCOMMENTS" Value="不包含驱动。使用虚拟定位需要已有可用的 Sarab 驱动。" />
+    <?endif?>
+    <Property Id="ARPNOMODIFY" Value="1" />
+    <Property Id="ARPPRODUCTICON" Value="ConsoleIcon" />
+    <Icon Id="ConsoleIcon" SourceFile="$(var.AppStage)\LocationConsole.exe" />
+    <UIRef Id="WixUI_Common" />
+    <UI>
+      <TextStyle Id="WixUI_Font_Normal" FaceName="Microsoft YaHei UI" Size="9" />
+      <TextStyle Id="WixUI_Font_Bigger" FaceName="Microsoft YaHei UI" Size="12" />
+      <TextStyle Id="WixUI_Font_Title" FaceName="Microsoft YaHei UI" Size="9" Bold="yes" />
+      <Property Id="DefaultUIFont" Value="WixUI_Font_Normal" />
+      <Property Id="WixUI_Mode" Value="Minimal" />
+      <DialogRef Id="ErrorDlg" />
+      <DialogRef Id="FatalError" />
+      <DialogRef Id="FilesInUse" />
+      <DialogRef Id="MsiRMFilesInUse" />
+      <DialogRef Id="PrepareDlg" />
+      <DialogRef Id="ProgressDlg" />
+      <DialogRef Id="ResumeDlg" />
+      <DialogRef Id="UserExit" />
+      <?ifdef DriverStage ?>
+      <DialogRef Id="BrowseDlg" />
+      <?endif?>
+
+      <Dialog Id="PreviewWelcome" Width="370" Height="170" Title="[ProductName]">
+        <Control Id="Install" Type="PushButton" X="204" Y="137" Width="72" Height="20"
+                 Default="yes" ElevationShield="yes" Text="安装">
+          <?ifdef DriverStage ?>
+          <Publish Event="SetTargetPath" Value="INSTALLFOLDER" Order="1">1</Publish>
+          <?endif?>
+          <Publish Event="EndDialog" Value="Return" Order="2">1</Publish>
+        </Control>
+        <Control Id="Cancel" Type="PushButton" X="284" Y="137" Width="72" Height="20"
+                 Cancel="yes" Text="取消">
+          <Publish Event="SpawnDialog" Value="CancelDlg">1</Publish>
+        </Control>
+        <Control Id="Title" Type="Text" X="20" Y="20" Width="330" Height="22"
+                 NoPrefix="yes" Text="{\WixUI_Font_Bigger}$(var.DisplayName)" />
+        <Control Id="Prerequisite" Type="Text" X="20" Y="57" Width="330" Height="48"
+                 NoPrefix="yes" Text="$(var.WelcomeText)" />
+        <?ifdef DriverStage ?>
+        <Control Id="TargetLabel" Type="Text" X="20" Y="96" Width="330" Height="13" Text="安装位置（Program Files 下的新文件夹）" />
+        <Control Id="TargetPath" Type="PathEdit" X="20" Y="111" Width="155" Height="18"
+                 Property="INSTALLFOLDER" Indirect="no" />
+        <Control Id="Browse" Type="PushButton" X="180" Y="110" Width="62" Height="19" Text="浏览…">
+          <Publish Property="_BrowseProperty" Value="INSTALLFOLDER" Order="1">1</Publish>
+          <Publish Event="SpawnDialog" Value="BrowseDlg" Order="2">1</Publish>
+        </Control>
+        <?endif?>
+      </Dialog>
+
+      <Publish Dialog="ExitDialog" Control="Finish" Event="EndDialog" Value="Return">1</Publish>
+      <Publish Dialog="MaintenanceWelcomeDlg" Control="Next" Event="NewDialog" Value="MaintenanceTypeDlg" Order="2">1</Publish>
+      <Publish Dialog="MaintenanceTypeDlg" Control="RepairButton" Event="NewDialog" Value="VerifyReadyDlg" Order="2">1</Publish>
+      <Publish Dialog="MaintenanceTypeDlg" Control="RemoveButton" Event="NewDialog" Value="VerifyReadyDlg" Order="2">1</Publish>
+      <Publish Dialog="MaintenanceTypeDlg" Control="Back" Event="NewDialog" Value="MaintenanceWelcomeDlg">1</Publish>
+      <Publish Dialog="VerifyReadyDlg" Control="Back" Event="NewDialog" Value="MaintenanceTypeDlg">1</Publish>
+      <InstallUISequence>
+        <Show Dialog="PreviewWelcome" Before="ProgressDlg">NOT Installed</Show>
+      </InstallUISequence>
+    </UI>
+
+    <?ifdef DriverStage ?>
+    <Binary Id="DriverActions" SourceFile="$(var.DriverActions)" />
+    <Property Id="LcDriverCatalog" Value="$(var.DriverCatalog)" />
+    <CustomAction Id="PrepareDriverTransaction" BinaryKey="DriverActions" DllEntry="PrepareDriverTransaction" Return="check" />
+    <CustomAction Id="InstallDriver" BinaryKey="DriverActions" DllEntry="InstallDriver" Execute="deferred" Impersonate="no" Return="check" />
+    <CustomAction Id="UndoDriverInstall" BinaryKey="DriverActions" DllEntry="UndoDriverInstall" Execute="rollback" Impersonate="no" Return="check" />
+    <CustomAction Id="CommitDriverInstall" BinaryKey="DriverActions" DllEntry="CommitDriverInstall" Execute="commit" Impersonate="no" Return="check" />
+    <CustomAction Id="RemoveDriver" BinaryKey="DriverActions" DllEntry="RemoveDriver" Execute="deferred" Impersonate="no" Return="check" />
+    <CustomAction Id="UndoDriverRemoval" BinaryKey="DriverActions" DllEntry="UndoDriverRemoval" Execute="rollback" Impersonate="no" Return="check" />
+    <CustomAction Id="CommitDriverRemoval" BinaryKey="DriverActions" DllEntry="CommitDriverRemoval" Execute="commit" Impersonate="no" Return="check" />
+    <InstallExecuteSequence>
+      <Custom Action="PrepareDriverTransaction" Before="UndoDriverRemoval">(NOT Installed) OR (REMOVE~="ALL")</Custom>
+      <Custom Action="UndoDriverInstall" After="InstallFiles">NOT Installed</Custom>
+      <Custom Action="InstallDriver" After="UndoDriverInstall">NOT Installed</Custom>
+      <Custom Action="CommitDriverInstall" After="InstallDriver">NOT Installed</Custom>
+      <Custom Action="UndoDriverRemoval" Before="RemoveDriver">Installed AND (REMOVE~="ALL")</Custom>
+      <Custom Action="RemoveDriver" Before="RemoveFiles">Installed AND (REMOVE~="ALL")</Custom>
+      <Custom Action="CommitDriverRemoval" Before="InstallFinalize">Installed AND (REMOVE~="ALL")</Custom>
+    </InstallExecuteSequence>
+    <?endif?>
+
+    <Directory Id="TARGETDIR" Name="SourceDir">
+      <Directory Id="ProgramFiles64Folder">
+        <Directory Id="INSTALLFOLDER" Name="$(var.DirectoryName)">
+          <Directory Id="ConsoleDir" Name="location-console" />
+          <Directory Id="SarabDir" Name="sarab">
+            <Directory Id="SarabAppDir" Name="app" />
+          </Directory>
+          <Directory Id="LicensesDir" Name="Licenses" />
+          <Directory Id="SarabDataDir" Name="SarabData" />
+          <?ifdef DriverStage ?>
+          <Directory Id="DriverDir" Name="driver" />
+          <?endif?>
+        </Directory>
+      </Directory>
+      <Directory Id="ProgramMenuFolder">
+        <Directory Id="PreviewMenu" Name="$(var.DisplayName)" />
+      </Directory>
+    </Directory>
+
+    <Feature Id="Preview" Title="$(var.DisplayName)" Level="1" Absent="disallow">
+      <ComponentGroupRef Id="PreviewFiles" />
+      <?ifdef DriverStage ?>
+      <ComponentGroupRef Id="DriverFiles" />
+      <?endif?>
+    </Feature>
+  </Product>
+
+  <Fragment>
+    <ComponentGroup Id="PreviewFiles">
+      <Component Id="ConsoleApp" Directory="ConsoleDir" Guid="*" Win64="yes">
+        <File Id="ConsoleExe" Source="$(var.AppStage)\LocationConsole.exe" KeyPath="yes">
+          <Shortcut Id="LaunchConsole" Directory="PreviewMenu" Name="$(var.DisplayName)"
+                    Advertise="yes" WorkingDirectory="ConsoleDir" />
+        </File>
+        <RemoveFolder Id="RemovePreviewMenu" Directory="PreviewMenu" On="uninstall" />
+      </Component>
+      <Component Id="ConsoleConfig" Directory="ConsoleDir" Guid="*" Win64="yes">
+        <File Source="$(var.AppStage)\LocationConsole.exe.config" KeyPath="yes" />
+      </Component>
+      <Component Id="GMapCore" Directory="ConsoleDir" Guid="*" Win64="yes">
+        <File Source="$(var.AppStage)\GMap.NET.Core.dll" KeyPath="yes" />
+      </Component>
+      <Component Id="GMapForms" Directory="ConsoleDir" Guid="*" Win64="yes">
+        <File Source="$(var.AppStage)\GMap.NET.WindowsForms.dll" KeyPath="yes" />
+      </Component>
+      <Component Id="JsonLibrary" Directory="ConsoleDir" Guid="*" Win64="yes">
+        <File Source="$(var.AppStage)\Newtonsoft.Json.dll" KeyPath="yes" />
+      </Component>
+      <Component Id="SQLiteManaged" Directory="ConsoleDir" Guid="$(var.SQLiteGuid)" Win64="yes">
+        <File Id="SQLiteManagedDll" Source="$(var.AppStage)\System.Data.SQLite.dll" KeyPath="yes" />
+        <!-- Keep the managed and native SQLite pair together; the native version resource has no language. -->
+        <File Source="$(var.AppStage)\e_sqlite3.dll" CompanionFile="SQLiteManagedDll" />
+      </Component>
+      <Component Id="SarabCli" Directory="SarabAppDir" Guid="*" Win64="yes">
+        <File Source="$(var.SarabStage)\sarab.exe" KeyPath="yes" />
+      </Component>
+      <Component Id="SarabDataCleanup" Directory="SarabDataDir" Guid="$(var.SarabDataGuid)" Win64="yes">
+        <CreateFolder />
+        <RemoveFile Id="RemoveOwnedSarabConfig" Name="config.toml" On="uninstall" />
+        <RemoveFolder Id="RemoveOwnedSarabDir" On="uninstall" />
+      </Component>
+      <Component Id="PreviewGuide" Directory="INSTALLFOLDER" Guid="*" Win64="yes">
+        <File Id="GuideFile" Source="$(var.InstallerSource)\$(var.Guide)" KeyPath="yes" />
+      </Component>
+      <Component Id="LicenseNotices" Directory="LicensesDir" Guid="$(var.LicensesGuid)" Win64="yes">
+        <File Source="$(var.ConsoleSource)\GMap.NET-LICENSE.txt" KeyPath="yes" />
+        <File Source="$(var.ConsoleSource)\LUCIDE-LICENSE.txt" />
+        <File Source="$(var.ConsoleSource)\Newtonsoft.Json-LICENSE.txt" />
+        <File Source="$(var.InstallerSource)\SQLite-NOTICE.txt" />
+        <File Source="$(var.SarabStage)\LICENSE-MIT" />
+        <File Source="$(var.SarabStage)\LICENSE-APACHE" />
+        <File Source="$(var.SarabStage)\NOTICE" />
+        <File Source="$(var.SarabStage)\THIRD-PARTY-NOTICES.md" />
+      </Component>
+    </ComponentGroup>
+    <?ifdef DriverStage ?>
+    <ComponentGroup Id="DriverFiles">
+      <Component Id="DriverInf" Directory="DriverDir" Guid="*" Win64="yes">
+        <File Id="BundledDriverInf" Source="$(var.DriverStage)\SarabGnss.inf" KeyPath="yes" />
+      </Component>
+      <Component Id="DriverDll" Directory="DriverDir" Guid="*" Win64="yes">
+        <File Source="$(var.DriverStage)\SarabGnss.dll" KeyPath="yes" />
+      </Component>
+      <Component Id="DriverCat" Directory="DriverDir" Guid="*" Win64="yes">
+        <File Source="$(var.DriverStage)\SarabGnss.cat" KeyPath="yes" />
+      </Component>
+    </ComponentGroup>
+    <?endif?>
+  </Fragment>
+</Wix>

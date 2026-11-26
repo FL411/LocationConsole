@@ -1,0 +1,7 @@
+System.Data.SQLite 2.0.4
+The System.Data.SQLite ADO.NET provider distributed here is in the public domain.
+https://system.data.sqlite.org/home/doc/trunk/www/copyright.wiki
+
+SourceGear.sqlite3 3.53.4 (e_sqlite3.dll)
+SQLite is Public Domain
+https://sqlite.org/copyright.html
