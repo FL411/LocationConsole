@@ -11,6 +11,18 @@ Windows 11 x64 的桌面定位测试工具。可用地图或手动坐标设置 S
 
 更多使用说明见 [控制台文档](location-console/README.md)。
 
+### 驱动版安装失败时
+
+确认安装包来源可信后，可在仓库根目录用 PowerShell 启动安装。将示例路径换成实际下载路径。脚本会在启动 Windows Installer 时请求管理员权限，保留安装向导并打印日志路径。
+
+```powershell
+& .\installer\Install-LocationConsole.ps1 -Package ".\LocationConsole-Setup-1.0.0-x64-Sarab-TestSigned.msi"
+```
+
+- 如果只下载了 MSI，可在管理员终端运行 `msiexec.exe /i ".\LocationConsole-Setup-1.0.0-x64-Sarab-TestSigned.msi" /norestart /L*V install.log`。普通启动后才同意 UAC 可能导致 WiX 解压临时目录时报错 5。
+- 如果日志包含 `0x80131700`，请使用包含 CLR 启动配置修复的新版安装包。
+- 如果出现 `0x800B0109`，说明 Windows 不信任驱动签名的根证书。管理员权限无法解决此问题，请向发布者获取正式签名驱动版。其他驱动错误可在 `%windir%\INF\setupapi.dev.log` 中查找最近一次 `SarabGnss.inf` 记录。
+
 ## 从源码构建
 
 在 Windows 11 x64 上，从仓库根目录运行：
