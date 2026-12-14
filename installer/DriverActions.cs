@@ -3,6 +3,7 @@ using System.ComponentModel;
 using System.IO;
 using System.Runtime.InteropServices;
 using System.Security.Cryptography;
+using System.Security.Cryptography.X509Certificates;
 using System.Text;
 using System.Text.RegularExpressions;
 using Microsoft.Deployment.WindowsInstaller;
@@ -326,7 +327,7 @@ namespace LocationConsole.Setup
             if (!SetupCopyOEMInfW(inf, Path.GetDirectoryName(inf), 1, 8, published, published.Capacity, IntPtr.Zero, IntPtr.Zero))
             {
                 int error = Marshal.GetLastWin32Error();
-                if (error != 80) throw new Win32Exception(error, "Stage virtual GNSS package failed.");
+                if (error != 80) throw new DriverStageException(error, Path.Combine(Path.GetDirectoryName(inf), CatalogName));
                 if (!allowRestore) throw new DriverConflictException();
             }
             string result = Path.GetFileName(published.ToString());
@@ -364,7 +365,8 @@ namespace LocationConsole.Setup
                 session.Log("LocationConsole driver action error: {0}", error);
                 using (var record = new Record(0))
                 {
-                    record.FormatString = error is InstallFolderException ? error.Message : error is DriverConflictException
+                    record.FormatString = error is InstallFolderException || error is DriverStageException
+                        ? error.Message : error is DriverConflictException
                         ? "检测到已有的安装文件，或与现有 Sarab 设备、驱动或配置冲突。为保留现有内容，未继续。"
                         : "无法完成虚拟 GNSS 驱动操作。请确认这台电脑允许安装此驱动；如仍失败，请保留安装日志。";
                     session.Message(InstallMessage.Error, record);
@@ -381,6 +383,50 @@ namespace LocationConsole.Setup
         private static extern bool SetupUninstallOEMInfW(string name, uint flags, IntPtr reserved);
         [DllImport("newdev.dll", ExactSpelling = true, CharSet = CharSet.Unicode, SetLastError = true)]
         private static extern bool DiUninstallDriverW(IntPtr hwnd, string inf, uint flags, out bool restart);
+    }
+
+    internal sealed class DriverStageException : Win32Exception
+    {
+        internal DriverStageException(int error, string catalog) : base(error, Describe(error, catalog)) { }
+
+        private static string Describe(int error, string catalog)
+        {
+            string message = String.Format("Windows 无法将虚拟 GNSS 驱动加入驱动程序存储 (0x{0:X8})。", error);
+            switch (unchecked((uint)error))
+            {
+                case 0x800B0109: // CERT_E_UNTRUSTEDROOT
+                    return message + "系统不信任驱动签名的根证书。请向发布者获取 Windows 信任的正式签名驱动版。";
+                case 0x800B0101: // CERT_E_EXPIRED
+                    return message + "签名证书不在有效期内。请核对系统日期并向发布者获取更新版本。";
+                case 0x80096010: // TRUST_E_BAD_DIGEST
+                case 0x800B0100: // TRUST_E_NOSIGNATURE
+                    return message + "驱动签名缺失或文件与签名不符。请重新获取完整的正式签名版。";
+            }
+
+            // SetupAPI may wrap the trust error. Only add evidence after Windows rejects
+            // staging. A local certificate lookup never grants or denies installation.
+            if (UntrustedSelfSignedCatalog(catalog))
+                message += "检测到本机未信任的自签名驱动证书。请向发布者获取正式签名版。";
+            return message + @"请查看 %windir%\INF\setupapi.dev.log 中 SarabGnss.inf 对应的错误。";
+        }
+
+        private static bool UntrustedSelfSignedCatalog(string catalog)
+        {
+            try
+            {
+                using (var signer = X509Certificate.CreateFromSignedFile(catalog))
+                using (var certificate = new X509Certificate2(signer))
+                using (var roots = new X509Store(StoreName.Root, StoreLocation.LocalMachine))
+                {
+                    if (signer.Subject != signer.Issuer) return false;
+                    roots.Open(OpenFlags.ReadOnly | OpenFlags.OpenExistingOnly);
+                    return !roots.Certificates.Contains(certificate);
+                }
+            }
+            catch (CryptographicException) { return false; }
+            catch (IOException) { return false; }
+            catch (UnauthorizedAccessException) { return false; }
+        }
     }
 
     internal sealed class DriverConflictException : InvalidOperationException

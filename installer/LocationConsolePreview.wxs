@@ -6,7 +6,7 @@
     <?define UpgradeId="C91A73B7-F3BB-47BE-A797-764A72DB6067"?>
     <?define DisplayName="虚拟定位控制台（Sarab 驱动版）"?>
     <?define Description="含 Sarab 自签驱动；安装需要系统允许该驱动"?>
-    <?define WelcomeText="包含 Sarab 自签驱动。目标电脑拒绝此驱动时，安装会失败；不会更改证书或启动设置。"?>
+    <?define WelcomeText="包含 Sarab 自签驱动。请在管理员终端启动安装。系统不信任该驱动时，请获取正式签名版。安装器不会更改证书或启动设置。"?>
     <?define DirectoryName="LocationConsoleSarab"?>
     <?define Guide="Bundled-Sarab-Guide.txt"?>
     <?define SQLiteGuid="0C572616-E666-4DEC-8A57-4AB582B7E84D"?>

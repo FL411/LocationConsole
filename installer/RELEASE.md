@@ -53,6 +53,26 @@ The script emits `LocationConsole-Setup-1.0.0-x64-Candidate.msi` under
 with the app publisher's certificate, then qualify that exact signed artifact.
 The distribution name after qualification is `LocationConsole-Setup-1.0.0-x64.msi`.
 
+## Installer regression checks
+
+From the repository root in x64 Windows PowerShell 5.1 with the WiX SDK available,
+run `& .\installer\Test-DriverActions.ps1`. On a machine without the Sarab test
+root, add `-Catalog .\sarab\app\SarabGnss.cat` to exercise the driver-store
+wrapper error with the original test catalog. These checks do not install a driver.
+
+On a clean disposable machine, launch the test MSI from a normal terminal with
+`& .\installer\Install-LocationConsole.ps1 -Package <path-to-msi>`. Approve UAC
+and check the printed log for CLR v4 activation. If Windows rejects the catalog,
+verify the dialog reports the native staging code and the transaction rolls back.
+Check the matching SarabGnss.inf entry in `%windir%\INF\setupapi.dev.log` for
+the underlying trust error (e.g. `0x800B0109`). Verify that both the machine
+Root and TrustedPublisher stores are unchanged. Repeat from an elevated terminal.
+
+For distribution, obtain the approved WHCP package from the driver publisher,
+pin its catalog digest independently, and rebuild via the candidate command above.
+Do not promote the test MSI by signing or renaming it. Repeat the checks below
+with the signed candidate and no test certificates present.
+
 ## Release checks on a disposable Windows 11 x64 machine
 
 1. Start with Secure Boot enabled, test signing off, no Sarab test certificate
